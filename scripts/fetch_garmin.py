@@ -44,6 +44,12 @@ def safe(name, fn, *a):
         return None
 
 
+def lt_public(lt):
+    """Keep only the running threshold numbers: no account IDs, weight or power profile."""
+    hr = (lt or {}).get("speed_and_heart_rate") or {}
+    return {"heartRate": hr.get("heartRate"), "speed": hr.get("speed"), "calendarDate": hr.get("calendarDate")} if lt else None
+
+
 def slim(a):
     t = (a.get("activityType") or {}).get("typeKey", "")
     keep = {
@@ -115,7 +121,7 @@ def main():
         "racePredictions": preds,
         "maxMetrics": safe("max metrics", g.get_max_metrics, today.isoformat()),
         "daily": daily,
-        "lactateThreshold": safe("lactate threshold", lambda: g.get_lactate_threshold(latest=True)),
+        "lactateThreshold": lt_public(safe("lactate threshold", lambda: g.get_lactate_threshold(latest=True))),
         "lactateThresholdHistory": safe("lactate threshold history", lambda: g.get_lactate_threshold(latest=False, start_date=(today - dt.timedelta(days=365)).isoformat(), end_date=today.isoformat())),
     }
     OUT.parent.mkdir(parents=True, exist_ok=True)
