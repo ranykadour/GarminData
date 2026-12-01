@@ -44,6 +44,18 @@ def safe(name, fn, *a):
         return None
 
 
+PRIVATE_KEYS = {"userid", "userprofilepk", "userprofileid", "profileid", "weight", "displayname", "username", "email"}
+
+
+def scrub(o):
+    """Drop account identifiers and body weight anywhere in the published data."""
+    if isinstance(o, dict):
+        return {k: scrub(v) for k, v in o.items() if k.lower() not in PRIVATE_KEYS}
+    if isinstance(o, list):
+        return [scrub(v) for v in o]
+    return o
+
+
 def lt_public(lt):
     """Keep only the running threshold numbers: no account IDs, weight or power profile."""
     hr = (lt or {}).get("speed_and_heart_rate") or {}
@@ -125,7 +137,7 @@ def main():
         "lactateThresholdHistory": safe("lactate threshold history", lambda: g.get_lactate_threshold(latest=False, start_date=(today - dt.timedelta(days=365)).isoformat(), end_date=today.isoformat())),
     }
     OUT.parent.mkdir(parents=True, exist_ok=True)
-    OUT.write_text(json.dumps(data, indent=1, default=str))
+    OUT.write_text(json.dumps(scrub(data), indent=1, default=str))
     log(f"wrote {OUT}")
 
 
